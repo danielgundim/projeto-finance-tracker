@@ -11,7 +11,7 @@ echo "=== Iniciando configuração da EC2 ==="
 sudo yum update -y
 
 # Instalar dependências
-sudo yum install -y postgresql15 aws-cli
+sudo yum install -y postgresql17 aws-cli
 
 # Criar diretório da aplicação
 sudo mkdir -p /opt/finance-tracker

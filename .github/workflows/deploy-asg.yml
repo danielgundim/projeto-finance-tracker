@@ -15,7 +15,7 @@ env:
   S3_BUCKET: finance-tracker-releases  # Criar este bucket
   APP_NAME: finance-tracker
   ASG_NAME: finance-tracker-asg
-  LAUNCH_TEMPLATE_NAME: finance-tracker-lt
+  LAUNCH_TEMPLATE_NAME: teste
 
 jobs:
   deploy:
@@ -38,7 +38,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version: '1.25.3'
       
       # 4. Executar testes
       - name: Run tests
@@ -105,16 +105,7 @@ jobs:
           echo "lt_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "🚀 Launch Template versão $NEW_VERSION criada"
       
-      # 10. Definir nova versão como default
-      - name: Set Launch Template default version
-        run: |
-          aws ec2 modify-launch-template \
-            --launch-template-name ${{ env.LAUNCH_TEMPLATE_NAME }} \
-            --default-version ${{ steps.lt_version.outputs.lt_version }}
-          
-          echo "✅ Launch Template versão ${{ steps.lt_version.outputs.lt_version }} definida como padrão"
-      
-      # 11. Atualizar Auto Scaling Group
+      # 10. Atualizar Auto Scaling Group
       - name: Update Auto Scaling Group
         run: |
           aws autoscaling update-auto-scaling-group \
@@ -123,7 +114,7 @@ jobs:
           
           echo "✅ Auto Scaling Group atualizado"
       
-      # 12. Iniciar Instance Refresh (Rolling Update)
+      # 11. Iniciar Instance Refresh (Rolling Update)
       - name: Start Instance Refresh
         id: refresh
         run: |
@@ -141,7 +132,7 @@ jobs:
           echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
           echo "🔄 Instance Refresh iniciado: $REFRESH_ID"
       
-      # 13. Aguardar conclusão do Instance Refresh
+      # 12. Aguardar conclusão do Instance Refresh
       - name: Wait for Instance Refresh
         run: |
           echo "⏳ Aguardando Instance Refresh concluir..."
@@ -166,7 +157,7 @@ jobs:
             sleep 30
           done
       
-      # 14. Verificar saúde do Target Group
+      # 13. Verificar saúde do Target Group
       - name: Check Target Group Health
         run: |
           TARGET_GROUP_ARN=$(aws autoscaling describe-auto-scaling-groups \
@@ -188,7 +179,7 @@ jobs:
             exit 1
           fi
       
-      # 15. Notificação de sucesso
+      # 14. Notificação de sucesso
       - name: Deployment Summary
         if: success()
         run: |
@@ -202,7 +193,7 @@ jobs:
           echo "👤 Deployed by: ${{ github.actor }}"
           echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
       
-      # 16. Rollback em caso de falha
+      # 15. Rollback em caso de falha
       - name: Rollback on failure
         if: failure()
         run: |
