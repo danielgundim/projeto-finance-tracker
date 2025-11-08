@@ -1,7 +1,7 @@
 APP=finance-tracker
 BIN=bin/$(APP)
 
-.PHONY: all fmt vet tidy test build run run-pg docker-build docker-run compose-up compose-down compose-dev compose-logs
+.PHONY: all fmt vet tidy test build run run-pg run-dev docker-build docker-run compose-up compose-down compose-dev compose-logs
 all: fmt vet tidy test build
 
 fmt:
@@ -25,6 +25,13 @@ run:
 
 # Ajuste DATABASE_URL para seu Postgres local
 run-pg:
+	STORAGE=postgres DATABASE_URL="postgres://financeuser:financepass@localhost:5432/financedb?sslmode=disable" HTTP_ADDR=:8080 go run ./cmd/api
+
+# Sobe o banco dev e depois executa a aplicação
+run-dev: compose-dev
+	@echo "⏳ Aguardando PostgreSQL iniciar..."
+	@sleep 3
+	@echo "🚀 Iniciando aplicação..."
 	STORAGE=postgres DATABASE_URL="postgres://financeuser:financepass@localhost:5432/financedb?sslmode=disable" HTTP_ADDR=:8080 go run ./cmd/api
 
 docker-build:
