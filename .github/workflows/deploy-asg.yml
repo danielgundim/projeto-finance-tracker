@@ -3,7 +3,7 @@ name: Deploy to Auto Scaling Group
 on:
   push:
     branches:
-      - main
+      - feature/configuracao
   workflow_dispatch:
 
 permissions:
