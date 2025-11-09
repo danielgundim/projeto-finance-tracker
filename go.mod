@@ -1,4 +1,4 @@
-module github.com/sua-org/finance-tracker
+module github.com/danielgundim/finance-tracker
 
 go 1.22
 

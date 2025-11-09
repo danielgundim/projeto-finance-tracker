@@ -7,7 +7,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
-	"github.com/sua-org/finance-tracker/internal/finance"
+	"github.com/danielgundim/finance-tracker/internal/finance"
 )
 
 func NewMux(svc *finance.Service) *http.ServeMux {

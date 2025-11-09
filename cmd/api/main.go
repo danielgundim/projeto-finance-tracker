@@ -7,8 +7,8 @@ import (
 	"os"
 	"time"
 
-	httpapi "github.com/sua-org/finance-tracker/internal/http"
-	"github.com/sua-org/finance-tracker/internal/finance"
+	httpapi "github.com/danielgundim/finance-tracker/internal/http"
+	"github.com/danielgundim/finance-tracker/internal/finance"
 
 	_ "github.com/jackc/pgx/v5/stdlib" // driver pgx para database/sql
 )
