@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/google/uuid"
 	"github.com/danielgundim/finance-tracker/internal/finance"
+	"github.com/google/uuid"
 )
 
 func NewMux(svc *finance.Service) *http.ServeMux {
