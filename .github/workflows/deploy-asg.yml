@@ -3,16 +3,16 @@ name: Deploy to Auto Scaling Group
 on:
   push:
     branches:
-      - feature/configuracao
+      - main
   workflow_dispatch:
 
 permissions:
-  id-token: write   # Necessário para OIDC
+  id-token: write
   contents: read
 
 env:
   AWS_REGION: us-east-1
-  S3_BUCKET: finance-tracker-releases  # Criar este bucket
+  S3_BUCKET: finance-tracker-releases
   APP_NAME: finance-tracker
   ASG_NAME: finance-tracker-asg
   LAUNCH_TEMPLATE_NAME: finance-tracker-launch-template
@@ -105,111 +105,145 @@ jobs:
           echo "lt_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "🚀 Launch Template versão $NEW_VERSION criada"
       
-      # 10. Atualizar Auto Scaling Group
-      - name: Update Auto Scaling Group
-        run: |
-          aws autoscaling update-auto-scaling-group \
-            --auto-scaling-group-name ${{ env.ASG_NAME }} \
-            --launch-template "LaunchTemplateName=${{ env.LAUNCH_TEMPLATE_NAME }},Version=${{ steps.lt_version.outputs.lt_version }}"
-          
-          echo "✅ Auto Scaling Group atualizado"
-      
-      # 11. Iniciar Instance Refresh (Rolling Update)
-      - name: Start Instance Refresh
-        id: refresh
-        run: |
-          REFRESH_ID=$(aws autoscaling start-instance-refresh \
-            --auto-scaling-group-name ${{ env.ASG_NAME }} \
-            --preferences '{
-              "MinHealthyPercentage": 50,
-              "InstanceWarmup": 60,
-              "CheckpointPercentages": [50, 100],
-              "CheckpointDelay": 30
-            }' \
-            --query 'InstanceRefreshId' \
-            --output text)
-          
-          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
-          echo "🔄 Instance Refresh iniciado: $REFRESH_ID"
-      
-      # 12. Aguardar conclusão do Instance Refresh
-      - name: Wait for Instance Refresh
-        run: |
-          echo "⏳ Aguardando Instance Refresh concluir..."
-          
-          while true; do
-            STATUS=$(aws autoscaling describe-instance-refreshes \
-              --auto-scaling-group-name ${{ env.ASG_NAME }} \
-              --instance-refresh-ids ${{ steps.refresh.outputs.refresh_id }} \
-              --query 'InstanceRefreshes[0].Status' \
-              --output text)
-            
-            echo "Status atual: $STATUS"
-            
-            if [ "$STATUS" == "Successful" ]; then
-              echo "✅ Instance Refresh concluído com sucesso!"
-              break
-            elif [ "$STATUS" == "Failed" ] || [ "$STATUS" == "Cancelled" ]; then
-              echo "❌ Instance Refresh falhou!"
-              exit 1
-            fi
-            
-            sleep 30
-          done
-      
-      # 13. Verificar saúde do Target Group
-      - name: Check Target Group Health
-        run: |
-          TARGET_GROUP_ARN=$(aws autoscaling describe-auto-scaling-groups \
-            --auto-scaling-group-names ${{ env.ASG_NAME }} \
-            --query 'AutoScalingGroups[0].TargetGroupARNs[0]' \
-            --output text)
-          
-          echo "🏥 Verificando saúde do Target Group..."
-          
-          HEALTHY_COUNT=$(aws elbv2 describe-target-health \
-            --target-group-arn $TARGET_GROUP_ARN \
-            --query "length(TargetHealthDescriptions[?TargetHealth.State=='healthy'])" \
-            --output text)
-          
-          echo "✅ Instâncias saudáveis: $HEALTHY_COUNT"
-          
-          if [ "$HEALTHY_COUNT" -lt 1 ]; then
-            echo "❌ Nenhuma instância saudável encontrada!"
-            exit 1
-          fi
-      
-      # 14. Notificação de sucesso
-      - name: Deployment Summary
-        if: success()
-        run: |
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "✅ DEPLOY CONCLUÍDO COM SUCESSO!"
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-          echo "📦 Versão: ${{ steps.version.outputs.version }}"
-          echo "🚀 Launch Template: v${{ steps.lt_version.outputs.lt_version }}"
-          echo "🔄 Instance Refresh: ${{ steps.refresh.outputs.refresh_id }}"
-          echo "⏰ Timestamp: $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
-          echo "👤 Deployed by: ${{ github.actor }}"
-          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
-      
-      # 15. Rollback em caso de falha
-      - name: Rollback on failure
-        if: failure()
-        run: |
-          echo "❌ Deploy falhou! Iniciando rollback..."
-          
-          # Cancelar instance refresh
-          aws autoscaling cancel-instance-refresh \
-            --auto-scaling-group-name ${{ env.ASG_NAME }} || true
-          
-          # Voltar para versão anterior do Launch Template
-          PREVIOUS_VERSION=$(( ${{ steps.lt_version.outputs.lt_version }} - 1 ))
-          
-          if [ "$PREVIOUS_VERSION" -gt 0 ]; then
-            aws ec2 modify-launch-template \
-              --launch-template-name ${{ env.LAUNCH_TEMPLATE_NAME }} \
-              --default-version $PREVIOUS_VERSION
-            
-            echo "🔙 Rollback para Launch Template v$PREVIOUS_VERSION"
-          fi
+#      # 10. Atualizar Auto Scaling Group
+#      # Associa a nova versão do Launch Template ao ASG
+#      # Isso não substitui as instâncias ainda, apenas atualiza a configuração
+#      - name: Update Auto Scaling Group
+#        run: |
+#          # Atualiza o ASG para usar a versão específica do Launch Template criada no passo anterior
+#          # LaunchTemplateName: nome do template
+#          # Version: número da versão (não $Latest ou $Default, mas o número exato)
+#          aws autoscaling update-auto-scaling-group \
+#            --auto-scaling-group-name ${{ env.ASG_NAME }} \
+#            --launch-template "LaunchTemplateName=${{ env.LAUNCH_TEMPLATE_NAME }},Version=${{ steps.lt_version.outputs.lt_version }}"
+#          
+#          echo "✅ Auto Scaling Group atualizado"
+#      
+#      # 11. Iniciar Instance Refresh (Rolling Update)
+#      # Substitui gradualmente as instâncias antigas pelas novas (zero-downtime deployment)
+#      - name: Start Instance Refresh
+#        id: refresh
+#        run: |
+#          # Inicia o processo de Instance Refresh que substitui as instâncias EC2 antigas
+#          # por novas instâncias usando o Launch Template atualizado
+#          REFRESH_ID=$(aws autoscaling start-instance-refresh \
+#            --auto-scaling-group-name ${{ env.ASG_NAME }} \
+#            --preferences '{
+#              "MinHealthyPercentage": 50,
+#              "InstanceWarmup": 60,
+#              "CheckpointPercentages": [50, 100],
+#              "CheckpointDelay": 30
+#            }' \
+#            --query 'InstanceRefreshId' \
+#            --output text)
+#          
+#          # MinHealthyPercentage: 50 = mantém pelo menos 50% das instâncias rodando (ex: 2 de 4)
+#          # InstanceWarmup: 60 = aguarda 60 segundos após iniciar instância antes de considerar healthy
+#          # CheckpointPercentages: [50, 100] = pausa em 50% e 100% para validação
+#          # CheckpointDelay: 30 = aguarda 30 segundos em cada checkpoint antes de continuar
+#          
+#          # Salva o ID do refresh para consultar status depois
+#          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
+#          echo "🔄 Instance Refresh iniciado: $REFRESH_ID"
+#      
+#      # 12. Aguardar conclusão do Instance Refresh
+#      # Monitora o progresso do rolling update até completar ou falhar
+#      - name: Wait for Instance Refresh
+#        run: |
+#          echo "⏳ Aguardando Instance Refresh concluir..."
+#          
+#          # Loop infinito que verifica status a cada 30 segundos
+#          while true; do
+#            # Consulta status atual do Instance Refresh
+#            # Possíveis status: Pending, InProgress, Successful, Failed, Cancelling, Cancelled
+#            STATUS=$(aws autoscaling describe-instance-refreshes \
+#              --auto-scaling-group-name ${{ env.ASG_NAME }} \
+#              --instance-refresh-ids ${{ steps.refresh.outputs.refresh_id }} \
+#              --query 'InstanceRefreshes[0].Status' \
+#              --output text)
+#            
+#            echo "Status atual: $STATUS"
+#            
+#            # Se completou com sucesso, sai do loop
+#            if [ "$STATUS" == "Successful" ]; then
+#              echo "✅ Instance Refresh concluído com sucesso!"
+#              break
+#            # Se falhou ou foi cancelado, encerra o workflow com erro
+#            elif [ "$STATUS" == "Failed" ] || [ "$STATUS" == "Cancelled" ]; then
+#              echo "❌ Instance Refresh falhou!"
+#              exit 1
+#            fi
+#            
+#            # Aguarda 30 segundos antes de verificar novamente
+#            sleep 30
+#          done
+#      
+#      # 13. Verificar saúde do Target Group
+#      # Valida que pelo menos uma instância está healthy no Load Balancer
+#      - name: Check Target Group Health
+#        run: |
+#          # Obtém o ARN do Target Group associado ao ASG
+#          # Target Group é onde o Load Balancer registra as instâncias
+#          TARGET_GROUP_ARN=$(aws autoscaling describe-auto-scaling-groups \
+#            --auto-scaling-group-names ${{ env.ASG_NAME }} \
+#            --query 'AutoScalingGroups[0].TargetGroupARNs[0]' \
+#            --output text)
+#          
+#          echo "🏥 Verificando saúde do Target Group..."
+#          
+#          # Conta quantas instâncias estão com status 'healthy' no Target Group
+#          # O ALB faz health checks em /health a cada 30 segundos
+#          HEALTHY_COUNT=$(aws elbv2 describe-target-health \
+#            --target-group-arn $TARGET_GROUP_ARN \
+#            --query "length(TargetHealthDescriptions[?TargetHealth.State=='healthy'])" \
+#            --output text)
+#          
+#          echo "✅ Instâncias saudáveis: $HEALTHY_COUNT"
+#          
+#          # Se nenhuma instância está healthy, algo está errado (falha no health check)
+#          if [ "$HEALTHY_COUNT" -lt 1 ]; then
+#            echo "❌ Nenhuma instância saudável encontrada!"
+#            exit 1
+#          fi
+#      
+#      # 14. Notificação de sucesso
+#      # Exibe resumo do deploy apenas se todos os passos anteriores passaram
+#      - name: Deployment Summary
+#        if: success()
+#        run: |
+#          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+#          echo "✅ DEPLOY CONCLUÍDO COM SUCESSO!"
+#          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+#          echo "📦 Versão: ${{ steps.version.outputs.version }}"
+#          echo "🚀 Launch Template: v${{ steps.lt_version.outputs.lt_version }}"
+#          echo "🔄 Instance Refresh: ${{ steps.refresh.outputs.refresh_id }}"
+#          echo "⏰ Timestamp: $(date -u +"%Y-%m-%d %H:%M:%S UTC")"
+#          echo "👤 Deployed by: ${{ github.actor }}"
+#          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
+#      
+#      # 15. Rollback em caso de falha
+#      # Se algum passo anterior falhar, tenta reverter para versão anterior
+#      - name: Rollback on failure
+#        if: failure()
+#        run: |
+#          echo "❌ Deploy falhou! Iniciando rollback..."
+#          
+#          # Tenta cancelar o Instance Refresh em andamento
+#          # || true = não falha se o comando der erro (refresh pode já ter terminado)
+#          aws autoscaling cancel-instance-refresh \
+#            --auto-scaling-group-name ${{ env.ASG_NAME }} || true
+#          
+#          # Calcula número da versão anterior do Launch Template
+#          # Se a versão atual é 5, a anterior é 4
+#          PREVIOUS_VERSION=$(( ${{ steps.lt_version.outputs.lt_version }} - 1 ))
+#          
+#          # Só faz rollback se existe versão anterior (versão > 0)
+#          if [ "$PREVIOUS_VERSION" -gt 0 ]; then
+#            # Define a versão anterior como default do Launch Template
+#            # Novas instâncias que o ASG criar vão usar a versão antiga
+#            aws ec2 modify-launch-template \
+#              --launch-template-name ${{ env.LAUNCH_TEMPLATE_NAME }} \
+#              --default-version $PREVIOUS_VERSION
+#            
+#            echo "🔙 Rollback para Launch Template v$PREVIOUS_VERSION"
+#          fi
