@@ -15,7 +15,7 @@ env:
   S3_BUCKET: finance-tracker-releases
   APP_NAME: finance-tracker
   ASG_NAME: finance-tracker-asg
-  LAUNCH_TEMPLATE_NAME: finance-tracker-launch-template-v1
+  LAUNCH_TEMPLATE_NAME: finance-tracker-launch-template
 
 jobs:
   deploy:
@@ -89,11 +89,6 @@ jobs:
             --source-version '$Latest' \
             --launch-template-data "{
               \"UserData\": \"$USER_DATA\",
-              \"NetworkInterfaces\": [{
-                \"AssociatePublicIpAddress\": false,
-                \"DeviceIndex\": 0,
-                \"DeleteOnTermination\": true
-              }],
               \"TagSpecifications\": [{
                 \"ResourceType\": \"instance\",
                 \"Tags\": [
@@ -108,7 +103,7 @@ jobs:
             --output text)
           
           echo "lt_version=$NEW_VERSION" >> $GITHUB_OUTPUT
-          echo "🚀 Launch Template versão $NEW_VERSION criada (sem IP público)"
+          echo "🚀 Launch Template versão $NEW_VERSION criada"
       
 #      # 10. Atualizar Auto Scaling Group
 #      # Associa a nova versão do Launch Template ao ASG
