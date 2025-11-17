@@ -15,7 +15,7 @@ env:
   S3_BUCKET: finance-tracker-releases
   APP_NAME: finance-tracker
   ASG_NAME: finance-tracker-asg
-  LAUNCH_TEMPLATE_NAME: finance-tracker-launch-template
+  LAUNCH_TEMPLATE_NAME: finance-tracker-launch-templatev-v3
 
 jobs:
   deploy:
