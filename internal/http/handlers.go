@@ -2,6 +2,7 @@ package httpapi
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"strconv"
 	"time"
@@ -9,6 +10,8 @@ import (
 	"github.com/danielgundim/finance-tracker/internal/finance"
 	"github.com/google/uuid"
 )
+
+const s3BucketName = "finance-tracker-releases"
 
 func NewMux(svc *finance.Service) *http.ServeMux {
 	m := http.NewServeMux()
@@ -19,6 +22,7 @@ func NewMux(svc *finance.Service) *http.ServeMux {
 	m.HandleFunc("GET /transactions", listTransactions(svc))
 	m.HandleFunc("DELETE /transactions/{id}", deleteTransaction(svc))
 	m.HandleFunc("GET /summary/monthly", monthlySummary(svc))
+	m.HandleFunc("GET /reports/monthly", monthlyReport(svc))
 	return m
 }
 
@@ -128,6 +132,75 @@ func monthlySummary(svc *finance.Service) http.HandlerFunc {
 			return
 		}
 		ok(w, sum)
+	}
+}
+
+func monthlyReport(svc *finance.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		yearStr := r.URL.Query().Get("year")
+		monthStr := r.URL.Query().Get("month")
+		if yearStr == "" || monthStr == "" {
+			serr(w, errString("query params 'year' and 'month' are required"), http.StatusBadRequest)
+			return
+		}
+		y, err := strconv.Atoi(yearStr)
+		if err != nil {
+			serr(w, err, http.StatusBadRequest)
+			return
+		}
+		m, err := strconv.Atoi(monthStr)
+		if err != nil {
+			serr(w, err, http.StatusBadRequest)
+			return
+		}
+
+		// Gerar relatório textual
+		reportText, err := svc.GenerateMonthlyReport(r.Context(), y, m)
+		if err != nil {
+			status := http.StatusInternalServerError
+			if err == finance.ErrBadRequest {
+				status = http.StatusBadRequest
+			}
+			serr(w, err, status)
+			return
+		}
+
+		// Nome do arquivo: report-YYYY-MM.txt
+		fileName := fmt.Sprintf("reports/report-%04d-%02d.txt", y, m)
+
+		// Upload para S3 (non-blocking, ignora erro de upload para não bloquear resposta)
+		go func() {
+			if err := finance.UploadReportToS3(r.Context(), s3BucketName, fileName, reportText); err != nil {
+				// Log do erro (em produção usaria logger apropriado)
+				fmt.Printf("Error uploading report to S3: %v\n", err)
+			} else {
+				fmt.Printf("Report uploaded to S3: s3://%s/%s\n", s3BucketName, fileName)
+			}
+		}()
+
+		// Buscar summary para resposta JSON
+		sum, err := svc.MonthlySummary(r.Context(), y, m)
+		if err != nil {
+			status := http.StatusInternalServerError
+			if err == finance.ErrBadRequest {
+				status = http.StatusBadRequest
+			}
+			serr(w, err, status)
+			return
+		}
+
+		// Resposta com summary JSON + informação do arquivo S3
+		type reportResp struct {
+			*finance.MonthlySummary
+			ReportText string `json:"report_text"`
+			S3File     string `json:"s3_file"`
+		}
+
+		ok(w, reportResp{
+			MonthlySummary: sum,
+			ReportText:     reportText,
+			S3File:         fmt.Sprintf("s3://%s/%s", s3BucketName, fileName),
+		})
 	}
 }
 

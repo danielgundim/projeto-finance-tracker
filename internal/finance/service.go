@@ -3,6 +3,7 @@ package finance
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -68,4 +69,61 @@ func (s *Service) MonthlySummary(ctx context.Context, year int, month int) (*Mon
 		return nil, ErrBadRequest
 	}
 	return s.repo.MonthlySummary(ctx, year, month)
+}
+
+// GenerateMonthlyReport cria um relatório textual formatado do mês
+func (s *Service) GenerateMonthlyReport(ctx context.Context, year int, month int) (string, error) {
+	summary, err := s.MonthlySummary(ctx, year, month)
+	if err != nil {
+		return "", err
+	}
+
+	// Formatar valores em reais
+	incomeReais := float64(summary.Income) / 100.0
+	expenseReais := float64(summary.Expense) / 100.0
+	netReais := float64(summary.Net) / 100.0
+
+	// Mapa de meses em português
+	monthNames := map[int]string{
+		1: "Janeiro", 2: "Fevereiro", 3: "Março", 4: "Abril",
+		5: "Maio", 6: "Junho", 7: "Julho", 8: "Agosto",
+		9: "Setembro", 10: "Outubro", 11: "Novembro", 12: "Dezembro",
+	}
+	monthName := monthNames[month]
+
+	// Gerar relatório formatado
+	report := fmt.Sprintf(`========================================
+RELATÓRIO FINANCEIRO - %s/%d
+========================================
+
+Período: %s de %d
+Total de Transações: %d
+
+RESUMO FINANCEIRO:
+------------------------------------------
+Receitas:       R$ %.2f
+Despesas:       R$ %.2f
+------------------------------------------
+Saldo Final:    R$ %.2f
+------------------------------------------
+
+`, monthName, year, monthName, year, summary.CountTx, incomeReais, expenseReais, netReais)
+
+	if summary.FirstTxDate != "" {
+		report += fmt.Sprintf("Primeira Transação: %s\n", summary.FirstTxDate)
+	}
+	if summary.LastTxDate != "" {
+		report += fmt.Sprintf("Última Transação:   %s\n", summary.LastTxDate)
+	}
+
+	status := "POSITIVO ✓"
+	if netReais < 0 {
+		status = "NEGATIVO ✗"
+	} else if netReais == 0 {
+		status = "NEUTRO"
+	}
+	report += fmt.Sprintf("\nStatus: %s\n", status)
+	report += "========================================\n"
+
+	return report, nil
 }
