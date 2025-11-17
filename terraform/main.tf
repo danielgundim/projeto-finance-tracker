@@ -102,6 +102,12 @@ resource "aws_iam_role_policy" "s3_access" {
   })
 }
 
+# Attach AWS managed policy para SSM (Session Manager)
+resource "aws_iam_role_policy_attachment" "ssm_policy" {
+  role       = aws_iam_role.app.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
 # Instance Profile
 resource "aws_iam_instance_profile" "app" {
   name = "finance-tracker-instance-profile-v2"
