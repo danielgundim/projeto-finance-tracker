@@ -184,9 +184,9 @@ resource "aws_launch_template" "app" {
     arn = aws_iam_instance_profile.app.arn
   }
 
-  # Desabilitar IP público - apenas IP privado
+  # Habilitar IP público para acesso à internet
   network_interfaces {
-    associate_public_ip_address = false
+    associate_public_ip_address = true
     security_groups             = [var.ec2_security_group_id]
     delete_on_termination       = true
   }

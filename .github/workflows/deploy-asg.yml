@@ -71,14 +71,23 @@ jobs:
       # 8. Preparar User Data Script
       - name: Prepare User Data
         run: |
-          # Substituir placeholders no user-data.sh
-          sed -i "s|BUCKET_NAME|${{ env.S3_BUCKET }}|g" infra/user-data.sh
-          sed -i "s|APP_VERSION|${{ steps.version.outputs.version }}|g" infra/user-data.sh
-          sed -i "s|DATABASE_URL_PLACEHOLDER|${{ secrets.DATABASE_URL }}|g" infra/user-data.sh
+          # Criar cópia temporária do user-data.sh
+          cp infra/user-data.sh /tmp/user-data-temp.sh
+          
+          # Substituir placeholders no arquivo temporário
+          sed -i "s|BUCKET_NAME|${{ env.S3_BUCKET }}|g" /tmp/user-data-temp.sh
+          sed -i "s|APP_VERSION|${{ steps.version.outputs.version }}|g" /tmp/user-data-temp.sh
+          sed -i "s|DATABASE_URL_PLACEHOLDER|${{ secrets.DATABASE_URL }}|g" /tmp/user-data-temp.sh
+          
+          # Verificar substituições
+          echo "=== Verificando substituições no user-data.sh ==="
+          grep -E "BUCKET_NAME|APP_VERSION|DATABASE_URL_PLACEHOLDER" /tmp/user-data-temp.sh || echo "✅ Todos os placeholders foram substituídos"
           
           # Codificar em base64
-          USER_DATA=$(cat infra/user-data.sh | base64 -w 0)
+          USER_DATA=$(cat /tmp/user-data-temp.sh | base64 -w 0)
           echo "USER_DATA=$USER_DATA" >> $GITHUB_ENV
+          
+          echo "✅ User Data preparado (${#USER_DATA} caracteres)"
       
       # 9. Criar nova versão do Launch Template
       - name: Create Launch Template version
