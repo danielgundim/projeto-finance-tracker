@@ -44,6 +44,17 @@ resource "aws_security_group" "alb" {
   }
 }
 
+# Regra de ingress no Security Group da EC2 para aceitar tráfego do ALB
+resource "aws_security_group_rule" "ec2_allow_alb" {
+  type                     = "ingress"
+  from_port                = 8080
+  to_port                  = 8080
+  protocol                 = "tcp"
+  source_security_group_id = aws_security_group.alb.id
+  security_group_id        = var.ec2_security_group_id
+  description              = "Allow traffic from ALB on port 8080"
+}
+
 # IAM Role para EC2 instances
 resource "aws_iam_role" "app" {
   name = "finance-tracker-ec2-role-v2"

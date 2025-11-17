@@ -30,11 +30,6 @@ variable "ec2_security_group_id" {
   type        = string
 }
 
-variable "rds_security_group_id" {
-  description = "Security Group ID for RDS database"
-  type        = string
-}
-
 variable "asg_min_size" {
   description = "Minimum number of instances in Auto Scaling Group"
   type        = number
