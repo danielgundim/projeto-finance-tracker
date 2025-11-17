@@ -4,28 +4,13 @@ variable "aws_region" {
   default     = "us-east-1"
 }
 
-variable "project_name" {
-  description = "Project name used for resource naming"
-  type        = string
-}
-
-variable "environment" {
-  description = "Environment name (dev, staging, prod)"
-  type        = string
-}
-
 variable "vpc_id" {
   description = "VPC ID where resources will be created"
   type        = string
 }
 
-variable "public_subnet_ids" {
-  description = "List of public subnet IDs for ALB"
-  type        = list(string)
-}
-
-variable "private_subnet_ids" {
-  description = "List of private subnet IDs for EC2 instances"
+variable "subnet_ids" {
+  description = "List of subnet IDs for ALB and EC2 instances"
   type        = list(string)
 }
 
@@ -40,21 +25,14 @@ variable "instance_type" {
   default     = "t3.micro"
 }
 
-variable "s3_bucket_releases" {
-  description = "S3 bucket name where application binaries are stored"
+variable "ec2_security_group_id" {
+  description = "Security Group ID for EC2 instances"
   type        = string
 }
 
-variable "app_version" {
-  description = "Application version to deploy (used in user-data to download from S3)"
+variable "rds_security_group_id" {
+  description = "Security Group ID for RDS database"
   type        = string
-  default     = "latest"
-}
-
-variable "database_url" {
-  description = "PostgreSQL database connection string"
-  type        = string
-  sensitive   = true
 }
 
 variable "asg_min_size" {
@@ -73,16 +51,4 @@ variable "asg_desired_capacity" {
   description = "Desired number of instances in Auto Scaling Group"
   type        = number
   default     = 2
-}
-
-variable "enable_deletion_protection" {
-  description = "Enable deletion protection for ALB"
-  type        = bool
-  default     = false
-}
-
-variable "common_tags" {
-  description = "Common tags to apply to all resources"
-  type        = map(string)
-  default     = {}
 }
