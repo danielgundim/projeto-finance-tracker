@@ -114,7 +114,16 @@ jobs:
           echo "lt_version=$NEW_VERSION" >> $GITHUB_OUTPUT
           echo "🚀 Launch Template versão $NEW_VERSION criada"
       
-#      # 10. Atualizar Auto Scaling Group
+      # 10. Definir nova versão como default do Launch Template
+      - name: Set Launch Template default version
+        run: |
+          aws ec2 modify-launch-template \
+            --launch-template-name ${{ env.LAUNCH_TEMPLATE_NAME }} \
+            --default-version ${{ steps.lt_version.outputs.lt_version }}
+          
+          echo "✅ Versão ${{ steps.lt_version.outputs.lt_version }} definida como default"
+      
+#      # 11. Atualizar Auto Scaling Group
 #      # Associa a nova versão do Launch Template ao ASG
 #      # Isso não substitui as instâncias ainda, apenas atualiza a configuração
 #      - name: Update Auto Scaling Group
@@ -128,7 +137,7 @@ jobs:
 #          
 #          echo "✅ Auto Scaling Group atualizado"
 #      
-#      # 11. Iniciar Instance Refresh (Rolling Update)
+#      # 12. Iniciar Instance Refresh (Rolling Update)
 #      # Substitui gradualmente as instâncias antigas pelas novas (zero-downtime deployment)
 #      - name: Start Instance Refresh
 #        id: refresh
@@ -155,7 +164,7 @@ jobs:
 #          echo "refresh_id=$REFRESH_ID" >> $GITHUB_OUTPUT
 #          echo "🔄 Instance Refresh iniciado: $REFRESH_ID"
 #      
-#      # 12. Aguardar conclusão do Instance Refresh
+#      # 13. Aguardar conclusão do Instance Refresh
 #      # Monitora o progresso do rolling update até completar ou falhar
 #      - name: Wait for Instance Refresh
 #        run: |
@@ -187,7 +196,7 @@ jobs:
 #            sleep 30
 #          done
 #      
-#      # 13. Verificar saúde do Target Group
+#      # 14. Verificar saúde do Target Group
 #      # Valida que pelo menos uma instância está healthy no Load Balancer
 #      - name: Check Target Group Health
 #        run: |
@@ -215,7 +224,7 @@ jobs:
 #            exit 1
 #          fi
 #      
-#      # 14. Notificação de sucesso
+#      # 15. Notificação de sucesso
 #      # Exibe resumo do deploy apenas se todos os passos anteriores passaram
 #      - name: Deployment Summary
 #        if: success()
@@ -230,7 +239,7 @@ jobs:
 #          echo "👤 Deployed by: ${{ github.actor }}"
 #          echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 #      
-#      # 15. Rollback em caso de falha
+#      # 16. Rollback em caso de falha
 #      # Se algum passo anterior falhar, tenta reverter para versão anterior
 #      - name: Rollback on failure
 #        if: failure()
