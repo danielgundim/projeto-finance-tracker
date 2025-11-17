@@ -8,7 +8,9 @@
                 "ec2:DescribeLaunchTemplateVersions",
                 "ec2:CreateLaunchTemplateVersion",
                 "ec2:ModifyLaunchTemplate",
-                "ec2:GetLaunchTemplateData"
+                "ec2:GetLaunchTemplateData",
+                "ec2:RunInstances",
+                "ec2:CreateTags"
             ],
             "Resource": "*"
         }
