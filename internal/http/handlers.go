@@ -1,6 +1,7 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
@@ -168,9 +169,13 @@ func monthlyReport(svc *finance.Service) http.HandlerFunc {
 		// Nome do arquivo: report-YYYY-MM.txt
 		fileName := fmt.Sprintf("reports/report-%04d-%02d.txt", y, m)
 
-		// Upload para S3 (non-blocking, ignora erro de upload para não bloquear resposta)
+		// Upload para S3 em background com contexto independente
 		go func() {
-			if err := finance.UploadReportToS3(r.Context(), s3BucketName, fileName, reportText); err != nil {
+			// Criar contexto com timeout para o upload (não vinculado à requisição HTTP)
+			ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+			defer cancel()
+
+			if err := finance.UploadReportToS3(ctx, s3BucketName, fileName, reportText); err != nil {
 				// Log do erro (em produção usaria logger apropriado)
 				fmt.Printf("Error uploading report to S3: %v\n", err)
 			} else {
