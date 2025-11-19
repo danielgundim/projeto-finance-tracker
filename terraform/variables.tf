@@ -47,25 +47,3 @@ variable "asg_desired_capacity" {
   type        = number
   default     = 2
 }
-
-variable "rds_secret_name" {
-  description = "Name of the AWS Secrets Manager secret containing RDS credentials"
-  type        = string
-  default     = "rds!db-5eaf5159-feb9-4c41-a0ed-4c5830114c49"
-}
-
-variable "db_host" {
-  description = "RDS database host endpoint"
-  type        = string
-}
-
-variable "db_port" {
-  description = "RDS database port"
-  type        = number
-  default     = 5432
-}
-
-variable "db_name" {
-  description = "RDS database name"
-  type        = string
-}
