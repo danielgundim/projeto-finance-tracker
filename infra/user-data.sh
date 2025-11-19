@@ -25,7 +25,10 @@ sudo chmod +x /opt/finance-tracker/finance-tracker
 # Criar arquivo de variáveis de ambiente
 cat > /opt/finance-tracker/finance-app.env << 'EOF'
 STORAGE=postgres
-DATABASE_URL=DATABASE_URL_PLACEHOLDER
+RDS_SECRET_NAME=RDS_SECRET_NAME_PLACEHOLDER
+DB_HOST=rds-finance-tracker.cqh40koaapaj.us-east-1.rds.amazonaws.com
+DB_PORT=5432
+DB_NAME=financetracker
 HTTP_ADDR=:8080
 EOF
 

@@ -25,7 +25,10 @@ chown finance-app:finance-app finance-tracker
 cat > /etc/finance-tracker.env << EOF
 HTTP_ADDR=:8080
 STORAGE=postgres
-DATABASE_URL=${database_url}
+RDS_SECRET_NAME=${rds_secret_name}
+DB_HOST=${db_host}
+DB_PORT=${db_port}
+DB_NAME=${db_name}
 EOF
 
 chmod 600 /etc/finance-tracker.env

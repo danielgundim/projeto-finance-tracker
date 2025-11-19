@@ -108,6 +108,26 @@ resource "aws_iam_role_policy_attachment" "ssm_policy" {
   policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
 }
 
+# IAM Policy para acesso ao Secrets Manager (RDS credentials)
+resource "aws_iam_role_policy" "secrets_manager_access" {
+  name = "finance-tracker-secrets-manager-access-v2"
+  role = aws_iam_role.app.id
+
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Action = [
+          "secretsmanager:GetSecretValue",
+          "secretsmanager:DescribeSecret"
+        ]
+        Resource = "arn:aws:secretsmanager:us-east-1:*:secret:rds!*"
+      }
+    ]
+  })
+}
+
 # Instance Profile
 resource "aws_iam_instance_profile" "app" {
   name = "finance-tracker-instance-profile-v2"
