@@ -149,12 +149,12 @@ curl -s localhost:8080/health
 # Criar transação (income)
 curl -s -X POST localhost:8080/transactions \
   -H 'Content-Type: application/json' \
-  -d '{"type":"income","category":"salary","amount_cents":500000,"occurred_at":"2025-10-01T10:00:00Z","description":"outubro"}'
+  -d '{"type":"income","category":"salary","amount_cents":500000,"description":"Salário de outubro"}'
 
 # Criar transação (expense)
 curl -s -X POST localhost:8080/transactions \
   -H 'Content-Type: application/json' \
-  -d '{"type":"expense","category":"rent","amount_cents":150000,"occurred_at":"2025-10-02T10:00:00Z"}'
+  -d '{"type":"expense","category":"rent","amount_cents":150000,"description":"Aluguel"}'
 
 # Listar período
 curl -s "localhost:8080/transactions?from=2025-10-01&to=2025-10-31"
@@ -181,7 +181,6 @@ curl -s "localhost:8080/summary/monthly?year=2025&month=10"
   "type": "income",
   "category": "salary",
   "amount_cents": 500000,
-  "occurred_at": "2025-10-01T10:00:00Z",
   "description": "Salário de Outubro"
 }
 ```
@@ -196,7 +195,6 @@ curl -s "localhost:8080/summary/monthly?year=2025&month=10"
   "type": "expense",
   "category": "rent",
   "amount_cents": 150000,
-  "occurred_at": "2025-10-15T10:00:00Z",
   "description": "Aluguel"
 }
 ```
@@ -219,7 +217,7 @@ curl -s "localhost:8080/summary/monthly?year=2025&month=10"
 ## 💡 Observações Importantes
 
 - **Valores monetários:** Sempre em centavos (ex: `500000` = R$ 5.000,00)
-- **Datas:** Formato ISO 8601 (`2025-10-01T10:00:00Z`)
+- **Data da transação:** Automaticamente definida como data/hora atual no servidor
 - **Storage Memory:** Dados são perdidos ao reiniciar a aplicação
 - **Storage PostgreSQL:** Dados são persistidos no banco de dados
 
